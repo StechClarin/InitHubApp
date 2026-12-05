@@ -8,12 +8,18 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write("--- Génération des Routes TypeScript ---")
         
-        # Chemin de sortie
-        output_path = "frontend/src/app/core/routing/routes.enum.ts"
+        # Chemins de sortie (supporte frontend et frontend22)
+        output_paths = ["frontend/src/app/core/routing/routes.enum.ts"]
+        if os.path.isdir("frontend22/src/app/core/routing"):
+            output_paths.append("frontend22/src/app/core/routing/routes.enum.ts")
         
         # Construction du contenu TypeScript
         ts_content = "// Ce fichier est généré automatiquement par './snake generate_routes'.\n"
         ts_content += "// Ne le modifiez pas manuellement.\n\n"
+        ts_content += "export enum SystemRoutes {\n"
+        ts_content += "  LOGIN = '/login',\n"
+        ts_content += "  DASHBOARD = '/dashboard',\n"
+        ts_content += "}\n\n"
         ts_content += "export enum AppRoutes {\n"
         
         routes_count = 0
@@ -40,10 +46,11 @@ class Command(BaseCommand):
         ts_content += "}\n"
         
         # Écriture du fichier
-        try:
-            with open(output_path, 'w') as f:
-                f.write(ts_content)
-            self.stdout.write(self.style.SUCCESS(f"[OK] Fichier genere avec succes : {output_path}"))
-            self.stdout.write(self.style.SUCCESS(f"[OK] {routes_count} routes exportees."))
-        except Exception as e:
-             self.stdout.write(self.style.ERROR(f"[ERROR] Erreur : Impossible de trouver le dossier '{output_path}'. Etes-vous a la racine du projet ?"))
+        for output_path in output_paths:
+            try:
+                with open(output_path, 'w') as f:
+                    f.write(ts_content)
+                self.stdout.write(self.style.SUCCESS(f"[OK] Fichier genere avec succes : {output_path}"))
+                self.stdout.write(self.style.SUCCESS(f"[OK] {routes_count} routes exportees."))
+            except Exception as e:
+                self.stdout.write(self.style.ERROR(f"[ERROR] Erreur : Impossible de trouver le dossier '{output_path}'. Etes-vous a la racine du projet ?"))

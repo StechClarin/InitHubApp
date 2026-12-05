@@ -12,6 +12,13 @@ from apps.core.api.controllers.GraphQlController import GraphQLController
 from apps.profilmanagement.api.views.custom_jwt_view import CustomTokenObtainPairView
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from django.conf import settings
+from django.conf.urls.static import static
+from django.views.static import serve
+from django.http import FileResponse, Http404
+import mimetypes
+import os
+
 urlpatterns = [
     # 1. Admin Django
     path('admin/', admin.site.urls),
@@ -27,13 +34,12 @@ urlpatterns = [
     path("api/<str:model_name>/<str:method_name>/<int:pk>/", csrf_exempt(RouterView.as_view()), name="api_router_pk"),
     path("api/<str:model_name>/<str:method_name>/<uuid:pk>/", csrf_exempt(RouterView.as_view()), name="api_router_uuid"),
     
-    re_path(r'^graphql.*', GraphQLController.as_view(graphql_ide='graphiql')),
+    # 4. GraphQL (GraphiQL désactivé en production pour la sécurité DevSecOps)
+    re_path(
+        r'^graphql.*',
+        GraphQLController.as_view(graphql_ide='graphiql' if settings.DEBUG else None)
+    ),
 ]
-
-from django.conf import settings
-from django.conf.urls.static import static
-from django.views.static import serve
-import os
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
@@ -45,11 +51,7 @@ else:
     ]
 
 
-
-# 4.5. Route dynamique pour les icônes (servir les SVG avec content-type image/svg+xml garanti)
-from django.http import HttpResponse, Http404
-import mimetypes
-
+# 4.5. Route dynamique pour les icônes (streaming FileResponse + cache HTTP 24h)
 def serve_icon(request, path):
     candidates = [
         os.path.join(settings.BASE_DIR, 'frontend', 'public', 'icons', path),
@@ -62,11 +64,10 @@ def serve_icon(request, path):
             content_type, _ = mimetypes.guess_type(file_path)
             if file_path.endswith('.svg') or not content_type:
                 content_type = 'image/svg+xml'
-            with open(file_path, 'rb') as f:
-                response = HttpResponse(f.read(), content_type=content_type)
-                response['Access-Control-Allow-Origin'] = '*'
-                response['Cache-Control'] = 'public, max-age=86400'
-                return response
+            response = FileResponse(open(file_path, 'rb'), content_type=content_type)
+            response['Access-Control-Allow-Origin'] = '*'
+            response['Cache-Control'] = 'public, max-age=86400'
+            return response
     raise Http404("Icon not found")
 
 urlpatterns += [

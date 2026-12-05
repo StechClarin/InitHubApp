@@ -1,4 +1,5 @@
 # apps/core/api/controllers/RouterController.py
+from functools import lru_cache
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -10,6 +11,78 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.exceptions import NotFound
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+
+
+@lru_cache(maxsize=256)
+def _cached_app_name_from_model(model_name: str):
+    """Résolution O(1) en mémoire du label d'application pour un modèle donné."""
+    for app_config in apps.get_app_configs():
+        if not app_config.name.startswith('apps.'):
+            continue
+        try:
+            app_config.get_model(model_name)
+            return app_config.label
+        except LookupError:
+            continue
+    return None
+
+
+@lru_cache(maxsize=256)
+def _cached_controller_class(model_name: str):
+    """Résolution O(1) en mémoire de la classe Controller associée à un modèle."""
+    if model_name.lower() == 'auth':
+        raise Http404("L'authentification ne passe pas par le routeur générique.")
+
+    alias_map = {
+        'fee': 'fee_definition',
+        'feedefinition': 'fee_definition',
+        'academicyear': 'academic_year',
+        'academicperiod': 'academic_period',
+        'subjectgroup': 'subject_group',
+        'contracttype': 'contract_type',
+        'stockitem': 'stock_item',
+        'evaluationtype': 'evaluation_type',
+        'teachingassignment': 'teaching_assignment',
+        'classroom': 'class_room',
+    }
+
+    normalized_name = alias_map.get(model_name.lower(), model_name)
+
+    app_label = _cached_app_name_from_model(normalized_name)
+    if not app_label:
+        app_label = _cached_app_name_from_model(normalized_name.replace('_', ''))
+
+    if not app_label:
+        raise LookupError(f"Aucune application ne contient le modèle '{model_name}'")
+
+    possible_module_names = [normalized_name.lower()]
+    if normalized_name.lower() != model_name.lower():
+        possible_module_names.append(model_name.lower())
+
+    module = None
+    last_error = None
+    for mod_name in possible_module_names:
+        module_path = f'apps.{app_label}.api.controllers.{mod_name}_controller'
+        try:
+            module = import_module(module_path)
+            break
+        except ImportError as e:
+            last_error = e
+
+    if not module:
+        raise last_error or ImportError(f"Module introuvable pour '{model_name}'")
+
+    class_name_base = normalized_name.replace('_', ' ').title().replace(' ', '')
+    class_name = f'{class_name_base}Controller'
+
+    if hasattr(module, class_name):
+        return getattr(module, class_name)
+
+    for attr_name in dir(module):
+        if attr_name.endswith('Controller') and attr_name != 'BaseController':
+            return getattr(module, attr_name)
+
+    raise AttributeError(f"Classe '{class_name}' introuvable dans {module_path}")
 
 class RouterView(APIView):
     """
@@ -135,78 +208,12 @@ class RouterView(APIView):
 
     def get_controller_class(self, model_name):
         """
-        Trouve la classe du contrôleur.
-        Gère la casse et les aliases : Fichier = snake_case, Classe = PascalCase.
+        Trouve la classe du contrôleur via le cache mémoire LRU O(1).
         """
-        if model_name.lower() == 'auth':
-            raise Http404("L'authentification ne passe pas par le routeur générique.")
-
-        # Mappages d'alias courants
-        alias_map = {
-            'fee': 'fee_definition',
-            'feedefinition': 'fee_definition',
-            'academicyear': 'academic_year',
-            'academicperiod': 'academic_period',
-            'subjectgroup': 'subject_group',
-            'contracttype': 'contract_type',
-            'stockitem': 'stock_item',
-            'evaluationtype': 'evaluation_type',
-            'teachingassignment': 'teaching_assignment',
-            'classroom': 'class_room',
-        }
-
-        normalized_name = alias_map.get(model_name.lower(), model_name)
-
-        app_label = self.get_app_name_from_model(normalized_name)
-        if not app_label:
-            app_label = self.get_app_name_from_model(normalized_name.replace('_', ''))
-
-        if not app_label:
-            raise LookupError(f"Aucune application ne contient le modèle '{model_name}'")
-
-        possible_module_names = [normalized_name.lower()]
-        if normalized_name.lower() != model_name.lower():
-            possible_module_names.append(model_name.lower())
-
-        module = None
-        last_error = None
-        for mod_name in possible_module_names:
-            module_path = f'apps.{app_label}.api.controllers.{mod_name}_controller'
-            try:
-                module = import_module(module_path)
-                break
-            except ImportError as e:
-                last_error = e
-
-        if not module:
-            raise last_error or ImportError(f"Module introuvable pour '{model_name}'")
-
-        class_name_base = normalized_name.replace('_', ' ').title().replace(' ', '')
-        class_name = f'{class_name_base}Controller'
-
-        if hasattr(module, class_name):
-            return getattr(module, class_name)
-
-        # Fallback : chercher toute classe finissant par 'Controller' dans le module
-        for attr_name in dir(module):
-            if attr_name.endswith('Controller') and attr_name != 'BaseController':
-                return getattr(module, attr_name)
-
-        raise AttributeError(f"Classe '{class_name}' introuvable dans {module_path}")
+        return _cached_controller_class(model_name)
 
     def get_app_name_from_model(self, model_name):
         """
-        Scanne les apps pour trouver où habite le modèle.
+        Scanne les apps pour trouver où habite le modèle (avec cache LRU O(1)).
         """
-        for app_config in apps.get_app_configs():
-            # On ne scanne que nos apps locales pour gagner du temps
-            if not app_config.name.startswith('apps.'):
-                continue
-                
-            try:
-                # C'est la méthode officielle Django pour voir si un modèle existe dans une app
-                app_config.get_model(model_name)
-                return app_config.label # Retourne 'profilmanagement' par exemple
-            except LookupError:
-                continue
-        return None
+        return _cached_app_name_from_model(model_name)

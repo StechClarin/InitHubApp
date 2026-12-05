@@ -5,7 +5,6 @@ import { UiButtonComponent } from '../ui-button/ui-button.component';
 
 @Component({
   selector: 'app-ui-filter-panel',
-  standalone: true,
   imports: [ReactiveFormsModule, UiButtonComponent],
   template: `
     <div class="grid transition-all duration-300 ease-in-out"

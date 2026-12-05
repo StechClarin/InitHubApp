@@ -4,7 +4,6 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-ui-toggle',
-  standalone: true,
   imports: [ReactiveFormsModule],
   template: `
     <div class="flex items-center justify-between">

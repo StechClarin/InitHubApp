@@ -66,7 +66,7 @@ class BaseController(APIView):
             est_id = getattr(request, 'establishment_id', None)
             self.service.set_context(request.user, est_id)
 
-    # --- SÉCURITÉ : RBAC CONTEXTUEL ---
+    # --- SÉCURITÉ : RBAC CONTEXTUEL (AVEC CACHE 60S) ---
     def check_membership_permissions(self, request, permission_type):
         """
         Vérifie si l'utilisateur possède la permission requise au sein de son Membership actuel.
@@ -85,40 +85,38 @@ class BaseController(APIView):
         model_name = self.service.model._meta.model_name
         codename = f"{permission_type}_{model_name}"
 
+        from django.core.cache import cache
+        cache_key = f"rbac_perm:{request.user.pk}:{est_id}:{codename}"
+        cached_result = cache.get(cache_key)
+        if cached_result is not None:
+            if cached_result is True:
+                return True
+            raise exceptions.PermissionDenied(cached_result)
+
         # 3.1. Vérification de la licence de l'établissement pour la fonctionnalité demandée
         from apps.core.models.tenant_license import TenantLicense
         if not TenantLicense.verify_access(request, est_id, codename):
-            raise exceptions.PermissionDenied(
-                f"Accès refusé : Votre formule de licence d'établissement ne comprend pas la fonctionnalité '{codename}'."
-            )
+            msg = f"Accès refusé : Votre formule de licence d'établissement ne comprend pas la fonctionnalité '{codename}'."
+            cache.set(cache_key, msg, 60)
+            raise exceptions.PermissionDenied(msg)
 
         # 4. Vérification dans la table de jonction Membership
         from apps.core.models.establishment_membership import EstablishmentMembership
         from django.db.models import Q
-        
-        # On vérifie si l'un des rôles de l'utilisateur dans cet établissement possède le codename
-        # soit via les permissions directes du rôle, soit via les groupes attachés au rôle.
+
         has_permission = EstablishmentMembership.objects.filter(
             Q(user=request.user),
             Q(establishment_id=est_id),
             Q(status='active'),
-            Q(roles__permissions__codename=codename) | Q(roles__groups__permissions__codename=codename)
+            Q(is_owner=True) | Q(roles__permissions__codename=codename) | Q(roles__groups__permissions__codename=codename)
         ).exists()
 
         if not has_permission:
-            # Sécurité supplémentaire : si l'utilisateur est le PROPRIÉTAIRE, il a tous les droits
-            is_owner = EstablishmentMembership.objects.filter(
-                user=request.user,
-                establishment_id=est_id,
-                status='active',
-                is_owner=True
-            ).exists()
-            
-            if is_owner:
-                return True
+            msg = f"Vous n'avez pas la permission '{codename}' dans cet établissement."
+            cache.set(cache_key, msg, 60)
+            raise exceptions.PermissionDenied(msg)
 
-            raise exceptions.PermissionDenied(f"Vous n'avez pas la permission '{codename}' dans cet établissement.")
-
+        cache.set(cache_key, True, 60)
         return True
 
     # --- HELPER POUR RÉPONSE STANDARD ---
@@ -152,18 +150,11 @@ class BaseController(APIView):
         # 2. Appel Service
         queryset = self.service.list(filters)
         
-        # 3. Pagination
+        # 3. Pagination (unique, sans duplication)
         from rest_framework.pagination import PageNumberPagination
         paginator = PageNumberPagination()
-        paginator.page_size = 10 # Défaut, peut être surchargé via settings
-        
-        page = paginator.paginate_queryset(queryset, request, view=self)
-        
-        # 2. Pagination
-        from rest_framework.pagination import PageNumberPagination
-        paginator = PageNumberPagination()
-        paginator.page_size = 10 # Défaut, peut être surchargé via settings
-        
+        paginator.page_size = 10  # Défaut, peut être surchargé via settings
+
         page = paginator.paginate_queryset(queryset, request, view=self)
         
         if page is not None:

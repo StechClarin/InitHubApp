@@ -3,7 +3,6 @@ import { PermissionService } from '../services/permission.service';
 
 @Directive({
   selector: '[appHasPermission]',
-  standalone: true
 })
 export class HasPermissionDirective {
   private permissionService = inject(PermissionService);

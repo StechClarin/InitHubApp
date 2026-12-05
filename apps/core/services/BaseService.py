@@ -376,23 +376,6 @@ class BaseService:
             return ExportFile.to_excel(data_list, filename)
         return ExportFile.to_csv(data_list, filename)
 
-    def generate_template(self):
-        """
-        Génère une trame Excel d'import (.xlsx) avec en-têtes en français et un exemple indicatif.
-        """
-        sample_row = {}
-        if hasattr(self, 'import_field_labels') and self.import_field_labels:
-            for field, label in self.import_field_labels.items():
-                sample_row[label] = f"Exemple {label}"
-        elif self.import_fields:
-            for field in self.import_fields:
-                name = field if isinstance(field, str) else list(field.keys())[0]
-                sample_row[name] = f"Exemple {name}"
-
-        filename = f"trame_import_{self.model._meta.model_name}"
-        data_list = [sample_row] if sample_row else []
-        return ExportFile.to_excel(data_list, filename)
-
     def relation_in_import(self, field_name, value, config, cache=None):
         """
         Helper pour résoudre une clé étrangère lors de l'import.

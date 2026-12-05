@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { ModuleStateService } from '@core/services/module-state.service';
+import { SystemRoutes } from '@core/routing/routes.enum';
 
 // Interface locale pour typer les données
 interface SidebarPage {
@@ -20,7 +21,6 @@ interface SidebarModule {
 
 @Component({
   selector: 'app-sidebar',
-  standalone: true,
   imports: [CommonModule, RouterLink, RouterLinkActive],
   template: `
     <aside class="w-72 h-screen bg-gradient-to-b from-[#0a0f1d] to-[#04060c] flex flex-col fixed left-0 top-0 z-50 shadow-2xl font-sans border-r border-slate-800/60">
@@ -33,15 +33,15 @@ interface SidebarModule {
           <div class="relative">
             <div class="absolute -inset-1 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl blur opacity-25 group-hover:opacity-75 transition duration-1000 group-hover:duration-200"></div>
             <div class="relative h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-inner border border-white/10">
-              <span class="text-white font-black text-xl">T</span>
+              <span class="text-white font-black text-xl">I</span>
             </div>
           </div>
-          <a href="/dashboard">
+          <a [routerLink]="systemRoutes.DASHBOARD">
             <div class="flex flex-col">
               <span class="text-lg font-black text-white tracking-tight group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-emerald-200 transition-all duration-300">
-                TransportPark
+                InitHubApp
               </span>
-              <span class="text-[9px] uppercase tracking-widest text-slate-500 font-bold">Gestion Parc Auto</span>
+              <span class="text-[9px] uppercase tracking-widest text-slate-500 font-bold">Socle Applicatif</span>
             </div>
           </a>
         </div>
@@ -129,7 +129,7 @@ interface SidebarModule {
         <a href="https://ethernanos.space" target="_blank" class="text-emerald-400 hover:text-emerald-300 transition-colors font-black tracking-widest hover:underline uppercase">
           Ethernanos
         </a>
-        <span class="text-[8px] text-slate-600 mt-0.5">© 2026 TransportPark • All rights reserved</span>
+        <span class="text-[8px] text-slate-600 mt-0.5">© 2026 InitHubApp • All rights reserved</span>
       </div>
     </aside>
     `
@@ -141,6 +141,7 @@ export class SidebarComponent implements OnInit {
   // Signaux pour le template
   modules = this.moduleState.modules;
   isLoading = this.moduleState.isLoading;
+  readonly systemRoutes = SystemRoutes;
 
   expandedModules: Record<string, boolean> = {};
 

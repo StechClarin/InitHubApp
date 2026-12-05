@@ -1,5 +1,6 @@
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import post_save, post_delete, m2m_changed
 from django.dispatch import receiver
+from django.core.cache import cache
 from django.forms.models import model_to_dict
 from apps.core.models.user_audit_model import UserAuditModel
 from apps.core.models.sync_log import SyncLog
@@ -8,6 +9,26 @@ import uuid
 import os
 import threading
 from contextlib import contextmanager
+
+CACHE_SENSITIVE_MODELS = {
+    'establishment',
+    'establishmentmembership',
+    'role',
+    'permission',
+    'tenantlicense',
+    'module',
+    'page',
+    'user',
+}
+
+
+def _invalidate_security_cache_if_needed(sender):
+    model_name = getattr(getattr(sender, '_meta', None), 'model_name', '')
+    if model_name in CACHE_SENSITIVE_MODELS:
+        try:
+            cache.clear()
+        except Exception:
+            pass
 
 _local = threading.local()
 
@@ -43,6 +64,7 @@ def custom_serializer(obj):
 
 @receiver(post_save)
 def track_sync_save(sender, instance, created, **kwargs):
+    _invalidate_security_cache_if_needed(sender)
     if is_sync_tracking_disabled():
         return
 
@@ -75,6 +97,7 @@ def track_sync_save(sender, instance, created, **kwargs):
 
 @receiver(post_delete)
 def track_sync_delete(sender, instance, **kwargs):
+    _invalidate_security_cache_if_needed(sender)
     if is_sync_tracking_disabled():
         return
 
@@ -90,3 +113,9 @@ def track_sync_delete(sender, instance, **kwargs):
         )
     except Exception as e:
         print(f"Error tracking delete for {sender.__name__}: {e}")
+
+
+@receiver(m2m_changed)
+def track_m2m_security_change(sender, instance, action, **kwargs):
+    if action in ('post_add', 'post_remove', 'post_clear'):
+        _invalidate_security_cache_if_needed(instance.__class__)

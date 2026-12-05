@@ -1,9 +1,15 @@
 import { HttpInterceptorFn } from '@angular/common/http';
+import { isDevMode } from '@angular/core';
 
 export const graphqlNameInterceptor: HttpInterceptorFn = (req, next) => {
+  // En production, on ne réécrit jamais l'URL pour masquer les noms d'opérations dans l'onglet Réseau ("Inspecter")
+  if (!isDevMode()) {
+    return next(req);
+  }
+
   if (req.url.includes('/graphql') && req.method === 'POST') {
     const body = req.body as any;
-    
+
     if (body && body.operationName) {
       const opName = body.operationName;
 

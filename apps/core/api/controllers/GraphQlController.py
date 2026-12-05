@@ -16,14 +16,15 @@ class GraphQLController(GraphQLView):
 
     @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
-        # Authentification JWT silencieuse si l'en-tête Authorization est présent
-        try:
-            authenticator = JWTAuthentication()
-            auth_result = authenticator.authenticate(request)
-            if auth_result:
-                request.user, request.auth = auth_result
-        except Exception:
-            pass
+        # Si JWTMiddleware n'a pas encore résolu un utilisateur authentifié, fallback sur JWTAuthentication
+        if not getattr(request, 'user', None) or not request.user.is_authenticated:
+            try:
+                authenticator = JWTAuthentication()
+                auth_result = authenticator.authenticate(request)
+                if auth_result:
+                    request.user, request.auth = auth_result
+            except Exception:
+                pass
 
         return super().dispatch(request, *args, **kwargs)
     

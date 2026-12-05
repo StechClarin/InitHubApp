@@ -36,8 +36,9 @@ class HubHandshakeMiddleware:
                 effective_path = effective_path[len(prefix):] or '/'
 
             # 5. SÉCURISATION API & GRAPHQL
-            if effective_path.startswith('/api/external/'):
-                # Les endpoints /api/external/* ont leur propre sécurité via X-Hub-Api-Key.
+            if effective_path.startswith('/api/external/') or effective_path.startswith('/api/core/health'):
+                # Les endpoints /api/external/* ont leur propre sécurité via X-Hub-Api-Key,
+                # et /api/core/health/ est utilisé par le sondeur de santé natif Rust du Hub.
                 return self.get_response(request)
 
             if request.method == 'OPTIONS':

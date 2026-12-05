@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, OnDestroy, signal, ViewChild, TemplateRef, AfterViewInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, OnDestroy, signal, computed, viewChild, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
 import { Store } from '@ngrx/store';
@@ -30,11 +30,10 @@ import { PermissionService } from '@core/services/permission.service';
 
 @Component({
   selector: 'app-user-list',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, UserFormComponent, UiModalComponent, UiPaginationComponent, UiDropdownComponent, UiStatusBadgeComponent, UiAvatarComponent, UserDetailComponent, UiListPageComponent, UiExportModalComponent, UiToolbarComponent, UiFilterPanelComponent, UiConfirmModalComponent, UiTableComponent, UiButtonComponent, HasPermissionDirective],
   templateUrl: './user-list.component.html'
 })
-export class UserListComponent extends BaseModalListComponent<User> implements OnInit, OnDestroy, AfterViewInit {
+export class UserListComponent extends BaseModalListComponent<User> implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.destroy$.next();
@@ -57,96 +56,25 @@ export class UserListComponent extends BaseModalListComponent<User> implements O
   public permissionService = inject(PermissionService);
   private roleService = inject(RoleService); // Injected here for use in ngOnInit
 
-  // === Import / Export (DRY Pattern) ===
-
-  /**
-   * Méthode générique pour gérer les opérations de fichiers (import/export)
-   * Respecte le principe DRY en évitant la duplication de code
-   */
-  private handleFileOperation(
-    operation: 'import' | 'export',
-    serviceMethod: () => Observable<any>,
-    successMessage: string
-  ) {
-    this.isLoading.set(true);
-
-    serviceMethod().subscribe({
-      next: (response) => {
-        if (operation === 'export') {
-          // Pour l'export, on télécharge le fichier
-          this.downloadFile(response);
-        } else {
-          // Pour l'import, on rafraîchit la liste
-          this.refresh();
-        }
-        this.toastService.success(successMessage);
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        console.error(`Erreur lors de l'${operation}`, err);
-        this.toastService.error(`Une erreur est survenue lors de l'${operation}.`);
-        this.isLoading.set(false);
-      }
-    });
-  }
-
-  /**
-   * Gère l'import d'utilisateurs depuis un fichier CSV/Excel
-   */
-  onImport() {
-    // Créer un input file invisible
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.csv,.xlsx,.xls';
-
-    input.onchange = (event: any) => {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      this.handleFileOperation(
-        'import',
-        () => this.service.import(file),
-        `${file.name} importé avec succès.`
-      );
-    };
-
-    input.click();
-  }
-
-  /**
-   * Télécharge le modèle d'import
-   */
-  onDownloadTemplate() {
-    this.handleFileOperation(
-      'export', // On réutilise la logique d'export (téléchargement)
-      () => this.service.downloadTemplate(),
-      'Modèle téléchargé avec succès.'
-    );
-  }
-
-  /**
-   * Télécharge un fichier blob
-   */
-  private downloadFile(blob: Blob) {
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `users_export_${new Date().toISOString().split('T')[0]}.xlsx`;
-    link.click();
-    window.URL.revokeObjectURL(url);
-  }
-
-
   roles$!: Observable<any[]>;
 
-  // Templates for custom columns
-  @ViewChild('userCell') userCell!: TemplateRef<any>;
-  @ViewChild('roleCell') roleCell!: TemplateRef<any>;
-  @ViewChild('statusCell') statusCell!: TemplateRef<any>;
-  @ViewChild('dateCell') dateCell!: TemplateRef<any>;
-  @ViewChild('actionsCell') actionsCell!: TemplateRef<any>;
+  // Signal View Queries (Angular 22)
+  readonly userCell = viewChild<TemplateRef<any>>('userCell');
+  readonly roleCell = viewChild<TemplateRef<any>>('roleCell');
+  readonly statusCell = viewChild<TemplateRef<any>>('statusCell');
+  readonly dateCell = viewChild<TemplateRef<any>>('dateCell');
+  readonly actionsCell = viewChild<TemplateRef<any>>('actionsCell');
 
-  tableColumns: UiTableColumn[] = [];
+  readonly tableColumnsSignal = computed<UiTableColumn[]>(() => [
+    { header: 'Utilisateur', template: this.userCell() },
+    { header: 'Rôle', template: this.roleCell() },
+    { header: 'Statut', template: this.statusCell() },
+    { header: 'Date d\'inscription', template: this.dateCell() }
+  ]);
+
+  get tableColumns(): UiTableColumn[] {
+    return this.tableColumnsSignal();
+  }
 
   initFilterForm(): FormGroup {
     return this.fb.group({
@@ -235,21 +163,6 @@ export class UserListComponent extends BaseModalListComponent<User> implements O
 
   toggleFilters() {
     this.isFiltersOpen.update(v => !v);
-  }
-
-  private cdr = inject(ChangeDetectorRef);
-
-  ngAfterViewInit() {
-    // Initialize columns once templates are available
-    setTimeout(() => {
-      this.tableColumns = [
-        { header: 'Utilisateur', template: this.userCell },
-        { header: 'Rôle', template: this.roleCell },
-        { header: 'Statut', template: this.statusCell },
-        { header: 'Date d\'inscription', template: this.dateCell }
-      ];
-      this.cdr.detectChanges(); // Force view update
-    });
   }
 
   resetFilters() {

@@ -7,7 +7,6 @@ export type ButtonShape = 'rounded' | 'pill' | 'circle' | 'square';
 
 @Component({
   selector: 'app-ui-button',
-  standalone: true,
   imports: [],
   host: {
     '[class.w-full]': 'fullWidth'

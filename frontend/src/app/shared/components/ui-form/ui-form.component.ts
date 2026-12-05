@@ -8,7 +8,6 @@ import { UiFormErrorsComponent } from '../ui-form-errors/ui-form-errors.componen
 
 @Component({
   selector: 'app-ui-form',
-  standalone: true,
   imports: [ReactiveFormsModule, UiFormHeaderComponent, UiFormActionsComponent, UiFormErrorsComponent],
   template: `
     <div class="h-full flex flex-col bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">

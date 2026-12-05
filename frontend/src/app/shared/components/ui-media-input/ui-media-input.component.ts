@@ -4,7 +4,6 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
     selector: 'app-ui-media-input',
-    standalone: true,
     imports: [CommonModule],
     providers: [
         {

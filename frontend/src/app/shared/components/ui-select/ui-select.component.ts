@@ -10,7 +10,6 @@ export interface SelectOption {
 
 @Component({
   selector: 'app-ui-select',
-  standalone: true,
   imports: [ReactiveFormsModule],
   template: `
     <div class="mb-4">
@@ -65,7 +64,7 @@ export interface SelectOption {
           <div>Ce champ est requis.</div>
         }
         @if (control.errors?.['serverError']) {
-          <div>{{ control.errors?.['serverError'] }}</div>
+          <div>{{ control.errors['serverError'] }}</div>
         }
       </div>
     }

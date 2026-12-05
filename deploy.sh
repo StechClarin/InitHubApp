@@ -11,9 +11,10 @@ echo "📦 1/5. Récupération des dernières modifications Git..."
 git fetch origin
 git pull --rebase
 
-# 2. Build et démarrage des conteneurs
+# 2. Vérification du service Redis externe (schoolmanage-redis-1) puis Build des conteneurs
 echo ""
-echo "🐳 2/5. Construction et démarrage des conteneurs..."
+echo "⚡ 2/5. Vérification du cache Redis externe & construction des conteneurs..."
+docker compose -f docker-compose.redis.yml up -d || true
 docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
 
 # 3. Synchronisation optionnelle des seeders (uniquement avec ./deploy.sh --seed)

@@ -1,0 +1,23 @@
+services:
+  # Service Redis d'infrastructure partagé (Hors compose applicatif, au même niveau que schoolmanage-db-1)
+  redis:
+    image: redis:7-alpine
+    container_name: schoolmanage-redis-1
+    command:
+      - "redis-server"
+      - "--save"
+      - ""
+      - "--appendonly"
+      - "no"
+      - "--maxmemory"
+      - "64mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+    networks:
+      - schoolmanage_default
+    restart: always
+
+networks:
+  schoolmanage_default:
+    external: true
+

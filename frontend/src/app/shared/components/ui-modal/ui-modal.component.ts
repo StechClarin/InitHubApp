@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-ui-modal',
-  standalone: true,
   imports: [CommonModule],
   template: `
     @if (isOpen) {

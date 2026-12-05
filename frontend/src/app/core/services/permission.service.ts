@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { JwtUtils } from '../utils/jwt.utils';
 
 @Injectable({
   providedIn: 'root'
@@ -13,23 +14,9 @@ export class PermissionService {
   }
 
   hasPermission(codename: string): boolean {
-    if (this.isSuperAdmin()) {
+    if (JwtUtils.isSuperAdmin()) {
       return true; // Le super-admin ethernanos possède tous les droits d'accès
     }
     return this.activePermissions().includes(codename);
-  }
-
-  private isSuperAdmin(): boolean {
-    const token = localStorage.getItem('access_token');
-    if (!token) return false;
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      if (payload.is_superuser !== undefined) {
-          return payload.is_superuser;
-      }
-      return payload.username ? payload.username.toLowerCase() === 'ethernanos' : false;
-    } catch (e) {
-      return false;
-    }
   }
 }

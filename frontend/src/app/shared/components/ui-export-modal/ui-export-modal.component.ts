@@ -4,7 +4,6 @@ import { UiModalComponent } from '../ui-modal/ui-modal.component';
 
 @Component({
     selector: 'app-ui-export-modal',
-    standalone: true,
     imports: [UiModalComponent],
     template: `
     <app-ui-modal [isOpen]="isOpen" (close)="close.emit()">

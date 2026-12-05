@@ -19,7 +19,7 @@
             "polyfills": [
               "zone.js"
             ],
-            "tsConfig": "tsconfig.json",
+            "tsConfig": "tsconfig.app.json",
             "assets": [
               {
                 "glob": "**/*",
@@ -38,7 +38,8 @@
               "rgbcolor",
               "core-js",
               "jspdf",
-              "jspdf-autotable"
+              "jspdf-autotable",
+              "xlsx"
             ]
           },
           "configurations": {
@@ -56,6 +57,7 @@
                 }
               ],
               "outputHashing": "all",
+              "sourceMap": false,
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",

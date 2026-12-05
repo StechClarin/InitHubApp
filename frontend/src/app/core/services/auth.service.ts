@@ -5,6 +5,9 @@ import { tap } from 'rxjs/operators';
 import { Apollo } from 'apollo-angular';
 import { environment } from '../../../environments/environment';
 import { PermissionService } from './permission.service';
+import { ModuleStateService } from './module-state.service';
+import { JwtUtils } from '../utils/jwt.utils';
+import { SystemRoutes } from '../routing/routes.enum';
 
 // Interface pour la réponse Django
 interface AuthResponse {
@@ -71,69 +74,34 @@ export class AuthService {
     apollo.client.resetStore().catch(() => {});
 
     try {
-      const { ModuleStateService } = require('./module-state.service');
       const moduleState = this.injector.get(ModuleStateService);
       moduleState.clear();
     } catch (e) {}
 
     this.permissionService.setPermissions([]);
 
-    this.router.navigate(['/login']);
+    this.router.navigate([SystemRoutes.LOGIN]);
   }
 
-  // --- UTILITAIRES ---
+  // --- UTILITAIRES (Délégués à JwtUtils - DRY) ---
   getToken(): string | null {
-    return localStorage.getItem('access_token');
+    return JwtUtils.getToken();
   }
 
   isTokenExpired(): boolean {
-    const token = this.getToken();
-    if (!token) return true;
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const expiry = payload.exp;
-      return (Math.floor((new Date).getTime() / 1000)) >= expiry;
-    } catch (e) {
-      return true;
-    }
+    return JwtUtils.isTokenExpired();
   }
 
   getUserId(): string | null {
-    const token = this.getToken();
-    if (!token) return null;
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.user_id || null;
-    } catch (e) {
-      return null;
-    }
+    return JwtUtils.getUserId();
   }
 
   getUsername(): string | null {
-    const token = this.getToken();
-    if (!token) return null;
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.username || null;
-    } catch (e) {
-      return null;
-    }
+    return JwtUtils.getUsername();
   }
 
   isSuperAdmin(): boolean {
-    const token = this.getToken();
-    if (!token) return false;
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      // Vérifie si le backend a renvoyé is_superuser
-      if (payload.is_superuser !== undefined) {
-          return payload.is_superuser;
-      }
-      // Fallback sur le nom d'utilisateur ethernanos par sécurité
-      return payload.username ? payload.username.toLowerCase() === 'ethernanos' : false;
-    } catch (e) {
-      return false;
-    }
+    return JwtUtils.isSuperAdmin();
   }
 
   private hasToken(): boolean {

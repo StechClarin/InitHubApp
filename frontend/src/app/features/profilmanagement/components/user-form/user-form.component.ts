@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators, FormGroup } from '@angular/forms';
 import { map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
-import { environment } from 'src/environments/environment';
+import { environment } from '@env/environment';
 
 import { UiInputComponent } from '@shared/components/ui-input/ui-input.component';
 import { UiFormComponent } from '@shared/components/ui-form/ui-form.component';
@@ -17,7 +17,6 @@ import { CustomValidators } from '@core/validators/custom-validators';
 
 @Component({
   selector: 'app-user-form',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, UiInputComponent, UiFormComponent, UiMediaInputComponent, UiMultiSelectComponent],
   template: `
     <app-ui-form [formErrors]="formErrors"

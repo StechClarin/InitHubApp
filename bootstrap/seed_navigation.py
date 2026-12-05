@@ -25,8 +25,24 @@ MODULE_STRUCTURE = [
                 "tags": ["role"]
             }
         ]
+    },
+    {
+        "name": "Référentiel",
+        "order": 2,
+        "display_mod": "card-view",
+        "icon": "etablisement-icon",
+        "pages": [
+            {
+                "title": "Établissements",
+                "icon": "etablisement-icon",
+                "order": 0,
+                "link": "/establishments",
+                "tags": ["establishment"]
+            }
+        ]
     }
 ]
+
 
 class Command(BaseCommand):
     help = "Crée les Modules et les Pages pour la navigation."
@@ -35,14 +51,17 @@ class Command(BaseCommand):
         self.stdout.write("--- Debut du seeding Navigation ---")
         Page.all_objects.all().hard_delete()
         Module.all_objects.all().hard_delete()
-        
-        for mod_data in MODULE_STRUCTURE:
+
+        for mod_item in MODULE_STRUCTURE:
+            if not isinstance(mod_item, dict):
+                continue
+            mod_data = dict(mod_item)
             pages_data = mod_data.pop('pages', [])
             mod_code = f"mod-{slugify(str(mod_data.get('name', '')))}"
             icon_name = mod_data.get('icon', '')
             if icon_name:
                 mod_data['icon'] = f"/apps/core/assets/icons/{icon_name}.svg"
-            
+
             module = Module.objects.create(code=mod_code, **mod_data)
             for page_data in pages_data:
                 page_icon_name = page_data.get('icon', '')

@@ -1,41 +1,40 @@
-# BASE IMAGE
-FROM python:3.10-slim-bullseye as builder
+# STAGE 1: BUILDER
+FROM python:3.10-slim-bookworm AS builder
 
-# ENV VARS
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# WORKDIR
 WORKDIR /app
 
-# DEPENDENCIES
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc libpq-dev && \
-    rm -rf /var/lib/apt/lists/*
-
-# INSTALL PYTHON DEPS
 COPY requirements.txt .
-RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
+RUN pip install --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
 
-# RUNNER STAGE
-FROM python:3.10-slim-bullseye
+# STAGE 2: RUNNER (SLIM BOOKWORM)
+FROM python:3.10-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONIOENCODING=utf-8 \
+    PYTHONDEFAULTENCODING=utf-8
 
 WORKDIR /app
 
-# RUNTIME DEPS
+# Seules les librairies d'exécution légères sont installées (pas de gcc / build-essential)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends libpq5 netcat-openbsd && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    mkdir -p /app/static /app/media
 
-# COPY INSTALLED DEPS FROM BUILDER
 COPY --from=builder /usr/local/lib/python3.10/site-packages /usr/local/lib/python3.10/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
-# COPY APP CODE
 COPY . .
 
-# ENTRYPOINT
-COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
+
+EXPOSE 8000
 
 ENTRYPOINT ["/app/entrypoint.sh"]

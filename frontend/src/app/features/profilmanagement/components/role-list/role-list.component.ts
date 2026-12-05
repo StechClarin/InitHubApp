@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ViewChild, TemplateRef, AfterViewInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, computed, viewChild, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
 import { BaseModalListComponent } from '@core/abstracts/base-modal-list.component';
@@ -19,11 +19,10 @@ import { PermissionService } from '@core/services/permission.service';
 
 @Component({
     selector: 'app-role-list',
-    standalone: true,
     imports: [CommonModule, ReactiveFormsModule, UiPaginationComponent, UiDropdownComponent, UiModalComponent, RoleFormComponent, UiListPageComponent, UiExportModalComponent, UiToolbarComponent, UiConfirmModalComponent, UiTableComponent, UiButtonComponent, HasPermissionDirective],
     templateUrl: './role-list.component.html'
 })
-export class RoleListComponent extends BaseModalListComponent<any> implements OnInit, AfterViewInit {
+export class RoleListComponent extends BaseModalListComponent<any> implements OnInit {
 
     query = inject(RoleService).getQuery(); // Dynamic Query
     responseKey = 'roles';
@@ -42,26 +41,21 @@ export class RoleListComponent extends BaseModalListComponent<any> implements On
         });
     }
 
-    @ViewChild('permissionsCell') permissionsCell!: TemplateRef<any>;
-    @ViewChild('actionsCell') actionsCell!: TemplateRef<any>;
+    readonly permissionsCell = viewChild<TemplateRef<any>>('permissionsCell');
+    readonly actionsCell = viewChild<TemplateRef<any>>('actionsCell');
 
-    tableColumns: UiTableColumn[] = [];
+    readonly tableColumnsSignal = computed<UiTableColumn[]>(() => [
+        { header: 'Nom du Rôle', key: 'name', className: 'font-semibold text-gray-900' },
+        { header: 'Permissions', template: this.permissionsCell() }
+    ]);
+
+    get tableColumns(): UiTableColumn[] {
+        return this.tableColumnsSignal();
+    }
 
     initFilterForm(): FormGroup {
         return this.fb.group({
             name: ['']
-        });
-    }
-
-    private cdr = inject(ChangeDetectorRef);
-
-    ngAfterViewInit() {
-        setTimeout(() => {
-            this.tableColumns = [
-                { header: 'Nom du Rôle', key: 'name', className: 'font-semibold text-gray-900' },
-                { header: 'Permissions', template: this.permissionsCell }
-            ];
-            this.cdr.detectChanges();
         });
     }
 

@@ -30,7 +30,6 @@ interface NotificationItem {
 
 @Component({
   selector: 'app-header',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule],
   template: `
     <header class="fixed top-0 right-0 left-72 h-20 bg-gradient-to-r from-[#0a0f1d] to-[#050811] border-b border-slate-800/60 flex items-center justify-between px-8 z-40 transition-all duration-300 shadow-md font-sans">
@@ -278,33 +277,17 @@ export class HeaderComponent implements OnInit, OnDestroy {
   notifications: NotificationItem[] = [
     {
       id: 'n1',
-      title: 'Alerte Stationnement',
-      message: 'Véhicule LT-982-AA en arrêt prolongé sans course active.',
-      time: 'Il y a 5 min',
-      type: 'error',
+      title: 'Système Opérationnel',
+      message: 'Les services et modules de votre établissement sont synchronisés.',
+      time: 'À l\'instant',
+      type: 'success',
       unread: true
     },
     {
       id: 'n2',
-      title: 'Rappel Maintenance',
-      message: 'Révision technique requise sous 48h pour CE-765-DD.',
-      time: 'Il y a 20 min',
-      type: 'warning',
-      unread: true
-    },
-    {
-      id: 'n3',
-      title: 'Nouvelle Commande',
-      message: 'Commande boutique #2488 de lubrifiant validée.',
-      time: 'Il y a 1h',
-      type: 'success',
-      unread: false
-    },
-    {
-      id: 'n4',
-      title: 'Échéance Assurance',
-      message: 'L\'assurance de la Toyota CE-443-BB expire sous 5 jours.',
-      time: 'Il y a 3h',
+      title: 'Sécurité & Accès',
+      message: 'Contrôle des permissions RBAC et bouclier réseau actifs.',
+      time: 'Il y a 15 min',
       type: 'info',
       unread: false
     }

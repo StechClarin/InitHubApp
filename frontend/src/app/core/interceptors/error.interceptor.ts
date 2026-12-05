@@ -4,6 +4,7 @@ import { catchError, throwError } from 'rxjs';
 import { ToastService } from '@core/services/toast.service';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { SystemRoutes } from '../routing/routes.enum';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     const toastService = inject(ToastService);
@@ -30,7 +31,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
                     case 401:
                         errorMessage = 'Session expirée. Veuillez vous reconnecter.';
                         authService.logout();
-                        router.navigate(['/login']);
+                        router.navigate([SystemRoutes.LOGIN]);
                         break;
                     case 403:
                         errorMessage = error.error?.detail || 'Accès refusé. Vous n\'avez pas les droits nécessaires.';

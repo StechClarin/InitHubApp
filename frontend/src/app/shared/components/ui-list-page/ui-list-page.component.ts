@@ -4,7 +4,6 @@ import { NgxSkeletonLoaderModule } from 'ngx-skeleton-loader';
 
 @Component({
   selector: 'app-ui-list-page',
-  standalone: true,
   imports: [NgxSkeletonLoaderModule],
   template: `
     <div class="p-6 w-full max-w-[90%] mx-auto min-h-screen bg-gray-50/50 space-y-8">

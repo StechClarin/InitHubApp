@@ -5,7 +5,6 @@ import { animate, style, transition, trigger } from '@angular/animations';
 
 @Component({
   selector: 'app-ui-toast',
-  standalone: true,
   imports: [CommonModule],
   animations: [
     trigger('toastAnimation', [

@@ -4,7 +4,6 @@ import { trigger, transition, style, animate, query, stagger, group } from '@ang
 
 @Component({
   selector: 'app-ui-dropdown',
-  standalone: true,
   imports: [CommonModule],
   animations: [
     trigger('dropdownAnimation', [

@@ -7,7 +7,6 @@ import { UiButtonComponent } from '@shared/components/ui-button/ui-button.compon
 
 @Component({
   selector: 'app-user-detail',
-  standalone: true,
   imports: [CommonModule, UiAvatarComponent, UiStatusBadgeComponent, UiButtonComponent],
   templateUrl: './user-detail.component.html'
 })

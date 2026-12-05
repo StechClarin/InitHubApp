@@ -4,7 +4,6 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
     selector: 'app-ui-toolbar',
-    standalone: true,
     imports: [ReactiveFormsModule],
     template: `
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">

@@ -3,7 +3,6 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'app-ui-pagination',
-  standalone: true,
   imports: [],
   template: `
     @if (totalCount > 0) {

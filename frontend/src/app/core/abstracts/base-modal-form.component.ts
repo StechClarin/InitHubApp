@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, Input, Output, EventEmitter } from '@angular/core';
 import { FormBuilder, FormGroup, FormControl } from '@angular/forms';
 import { BaseFormComponent } from './base-form.component';
-import { environment } from 'src/environments/environment';
+import { environment } from '@env/environment';
 
 @Component({ template: '' })
 export abstract class BaseModalFormComponent extends BaseFormComponent implements OnInit {

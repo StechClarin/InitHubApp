@@ -1,0 +1,172 @@
+<app-ui-list-page
+  title="Établissements"
+  description="Gérez les entités et établissements de votre organisation."
+  [isLoading]="isLoading()"
+  [isEmpty]="!isLoading() && (!items$ || (items$ | async)?.length === 0)">
+
+  <!-- Header Actions -->
+  <ng-container header-actions>
+    <app-ui-toolbar [searchControl]="searchControl" placeholder="Rechercher un établissement...">
+      <app-ui-button
+        *appHasPermission="'add_establishment'"
+        label="Nouvel Établissement"
+        icon="plus"
+        variant="primary"
+        (btnClick)="openModal()">
+      </app-ui-button>
+    </app-ui-toolbar>
+  </ng-container>
+
+  <!-- Filters / Toolbar -->
+  <ng-container filters>
+    <div class="flex justify-end">
+      <app-ui-button
+        label="Exporter"
+        icon="export"
+        variant="secondary"
+        (btnClick)="openExportModal()">
+      </app-ui-button>
+    </div>
+  </ng-container>
+
+  <!-- Table -->
+  <ng-container table>
+    <app-ui-table [data]="(items$ | async) || []" [columns]="tableColumns" [actionsTemplate]="actionsCell">
+    </app-ui-table>
+
+    <ng-template #statusCell let-item>
+      <span
+        class="px-3 py-1 inline-flex text-xs font-semibold rounded-full border"
+        [ngClass]="item.isActive !== false ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'">
+        {{ item.isActive !== false ? 'Actif' : 'Inactif' }}
+      </span>
+    </ng-template>
+
+    <ng-template #actionsCell let-item>
+      <app-ui-dropdown
+        [isOpen]="activeMenuId() === item.id"
+        direction="horizontal"
+        (isOpenChange)="$event ? toggleMenu(item.id) : closeMenu()">
+
+        <app-ui-button
+          trigger
+          variant="primary"
+          shape="circle"
+          size="md"
+          icon="hamburger"
+          [activeIcon]="'cross'"
+          [isActive]="activeMenuId() === item.id">
+        </app-ui-button>
+
+        <div menu class="flex items-center gap-1">
+          <app-ui-button
+            variant="ghost"
+            shape="circle"
+            size="sm"
+            icon="eye"
+            (btnClick)="onDetails(item)"
+            title="Détails">
+          </app-ui-button>
+
+          <app-ui-button
+            *appHasPermission="'change_establishment'"
+            variant="ghost"
+            shape="circle"
+            size="sm"
+            icon="edit"
+            (btnClick)="onEdit(item)"
+            title="Modifier">
+          </app-ui-button>
+
+          @if (permissionService.hasPermission('change_establishment') && permissionService.hasPermission('delete_establishment')) {
+            <div class="w-px h-6 bg-gray-200 mx-1"></div>
+          }
+
+          <app-ui-button
+            *appHasPermission="'delete_establishment'"
+            variant="ghost"
+            shape="circle"
+            size="sm"
+            icon="trash"
+            customClass="text-red-500 hover:bg-red-50 hover:text-red-700"
+            (btnClick)="onDelete(item)"
+            title="Supprimer">
+          </app-ui-button>
+        </div>
+      </app-ui-dropdown>
+    </ng-template>
+  </ng-container>
+
+  <!-- Empty Actions -->
+  <ng-container empty-actions>
+    <p class="text-gray-500">Aucun établissement trouvé.</p>
+  </ng-container>
+
+  <!-- Pagination -->
+  <ng-container pagination>
+    <app-ui-pagination
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      [totalCount]="totalCount()"
+      [numPages]="numPages()"
+      (prev)="prevPage()"
+      (next)="nextPage()"
+      (goTo)="goToPage($event)">
+    </app-ui-pagination>
+  </ng-container>
+
+  <!-- Modals -->
+  <ng-container modals>
+    <app-ui-modal [isOpen]="isModalOpen() && modalMode() !== 'delete'" [maxWidth]="'sm:max-w-3xl'" (close)="closeModal()">
+      @switch (modalMode()) {
+        @case ('detail') {
+          <div class="p-6 bg-white rounded-xl shadow-xl max-w-2xl mx-auto">
+            <h3 class="text-xl font-bold text-gray-900 mb-4">{{ selectedItem()?.name }}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-gray-700">
+              <div><span class="font-semibold text-gray-500">Ville :</span> {{ selectedItem()?.city || '—' }}</div>
+              <div><span class="font-semibold text-gray-500">Pays :</span> {{ selectedItem()?.country || '—' }}</div>
+              <div><span class="font-semibold text-gray-500">Téléphone :</span> {{ selectedItem()?.phone || '—' }}</div>
+              <div><span class="font-semibold text-gray-500">Email :</span> {{ selectedItem()?.email || '—' }}</div>
+              <div><span class="font-semibold text-gray-500">NIF / Matricule :</span> {{ selectedItem()?.taxId || '—' }}</div>
+              <div><span class="font-semibold text-gray-500">Site Web :</span> {{ selectedItem()?.website || '—' }}</div>
+              <div class="sm:col-span-2"><span class="font-semibold text-gray-500">Adresse :</span> {{ selectedItem()?.address || '—' }}</div>
+            </div>
+            <div class="mt-6 flex justify-end">
+              <app-ui-button label="Fermer" variant="secondary" (btnClick)="closeModal()"></app-ui-button>
+            </div>
+          </div>
+        }
+        @default {
+          <div class="max-h-[85vh] overflow-y-auto">
+            <app-establishment-form
+              [establishment]="selectedItem()"
+              (cancel)="closeModal()"
+              (success)="onSave()"
+              class="block">
+            </app-establishment-form>
+          </div>
+        }
+      }
+    </app-ui-modal>
+
+    @if (isModalOpen() && modalMode() === 'delete') {
+      <app-ui-confirm-modal
+        title="Confirmer la suppression"
+        [message]="'Voulez-vous vraiment supprimer l\'établissement \'' + selectedItem()?.name + '\' ?'"
+        confirmLabel="Supprimer"
+        cancelLabel="Annuler"
+        type="danger"
+        (confirm)="confirmDelete()"
+        (cancel)="closeModal()">
+      </app-ui-confirm-modal>
+    }
+
+    <app-ui-export-modal
+      [isOpen]="showExportModal()"
+      [isExporting]="isExporting()"
+      (close)="closeExportModal()"
+      (confirm)="confirmExport($event)">
+    </app-ui-export-modal>
+  </ng-container>
+
+</app-ui-list-page>

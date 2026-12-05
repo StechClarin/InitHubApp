@@ -5,7 +5,6 @@ import { UiButtonComponent } from '../ui-button/ui-button.component';
 
 @Component({
     selector: 'app-ui-file-input',
-    standalone: true,
     imports: [CommonModule, UiButtonComponent],
     providers: [
         {

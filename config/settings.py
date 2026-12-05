@@ -6,10 +6,9 @@ import logging
 DEBUG = env.bool('DEBUG', default=True)
 
 # --- SYNCHRONISATION DES CHEMINS (v22.1) ---
-# Si un préfixe d'application est détecté (ex: /schoolmanage/test/), on force Django à l'utiliser
-FORCE_SCRIPT_NAME = os.environ.get('ETHER_APP_PREFIX', None)
-if FORCE_SCRIPT_NAME:
-    logging.getLogger(__name__).info("ROUTING: Django anchored to prefix '%s'", FORCE_SCRIPT_NAME)
+# Note: HubPrefixMiddleware nettoie déjà request.path_info lorsque ETHER_APP_PREFIX est défini.
+# On ne définit pas FORCE_SCRIPT_NAME afin que WhiteNoise serve toujours /static/* sans erreur 404.
+FORCE_SCRIPT_NAME = None
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
@@ -25,8 +24,10 @@ REST_FRAMEWORK = {
 # request.establishment_id, et LicenseMiddleware dépend des DEUX.
 # => JWT et Establishment DOIVENT précéder License. Ne pas réordonner sans lancer les tests.
 MIDDLEWARE = [
+    'django.middleware.gzip.GZipMiddleware',
     'apps.core.middleware.HubPrefixMiddleware.HubPrefixMiddleware', # <--- NETTOYEUR PRÉFIXE (v23.2)
     'corsheaders.middleware.CorsMiddleware', 
+    'apps.core.middleware.PayloadShieldMiddleware', # <--- BOUCLIER MASQUAGE INSPECTEUR (DevSecOps-Optimus)
     'apps.core.middleware.HubHandshakeMiddleware.HubHandshakeMiddleware', # <--- BOUCLIER HUB (v17.5)
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
@@ -41,8 +42,8 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-# --- RÉGLAGES CORS DÉVELOPPEMENT ---
-CORS_ALLOW_ALL_ORIGINS = True
+# --- RÉGLAGES CORS ---
+CORS_ALLOW_ALL_ORIGINS = env.bool('CORS_ALLOW_ALL_ORIGINS', default=DEBUG)
 CORS_ALLOW_CREDENTIALS = True
 
 from corsheaders.defaults import default_headers
@@ -50,20 +51,27 @@ CORS_ALLOW_HEADERS = list(default_headers) + [
     'x-establishment-id',
     'x-hub-launch-token',
     'x-hub-api-key',
+    'x-payload-shield',
     'X-Hub-Session-Token', # <--- AJOUTÉ pour le confort Dev (v9.1)
 ]
+CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken', 'X-Payload-Shield']
 
-# CSRF standard pour le développement
+# CSRF standard pour le développement et l'intégration Hub Tauri
 CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:1420", # Tauri Dev Host
+    "http://127.0.0.1:1420",
+    "tauri://localhost",     # Tauri Production Host
     "http://localhost:4200", # Angular Dev
     "http://127.0.0.1:4200",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
 ]
 
-# On garde les sessions standard (cookies) pour le confort du navigateur
+# On autorise l'intégration en iframe dans le Hub Tauri
 CSRF_USE_SESSIONS = False 
-X_FRAME_OPTIONS = 'SAMEORIGIN'
+X_FRAME_OPTIONS = 'ALLOWALL'
 
 # --- CONFIGURATION PROXY SSL (v23.1) ---
 # Nécessaire pour que Django accepte les requêtes venant d'un Nginx en HTTPS

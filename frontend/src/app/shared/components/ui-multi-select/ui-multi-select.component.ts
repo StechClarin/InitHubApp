@@ -7,7 +7,6 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 @Component({
     selector: 'app-ui-multi-select',
-    standalone: true,
     imports: [ReactiveFormsModule],
     template: `
     <div class="mb-4 relative">
@@ -180,7 +179,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
           <div>Ce champ est requis.</div>
         }
         @if (control.errors?.['serverError']) {
-          <div>{{ control.errors?.['serverError'] }}</div>
+          <div>{{ control.errors['serverError'] }}</div>
         }
       </div>
     }

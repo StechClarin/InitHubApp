@@ -3,25 +3,24 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "paths": {
       "@features/*": [
-        "src/app/features/*"
+        "./src/app/features/*"
       ],
       "@layout/*": [
-        "src/app/layout/*"
+        "./src/app/layout/*"
       ],
       "@core/*": [
-        "src/app/core/*"
+        "./src/app/core/*"
       ],
       "@env/*": [
-        "src/environments/*"
+        "./src/environments/*"
       ],
       "@shared/*": [
-        "src/app/shared/*"
+        "./src/app/shared/*"
       ],
       "@app/*": [
-        "src/app/*"
+        "./src/app/*"
       ]
     },
     "outDir": "./dist/out-tsc",

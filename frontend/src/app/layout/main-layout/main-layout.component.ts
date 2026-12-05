@@ -8,10 +8,10 @@ import { HeaderComponent } from '../components/header/header.component'; // Path
 import { UiToastComponent } from '@shared/components/ui-toast/ui-toast.component'; // Added UiToastComponent
 import { UiButtonComponent } from '@shared/components/ui-button/ui-button.component';
 import { StructureStateService } from '@core/services/structure-state.service';
+import { SystemRoutes } from '@core/routing/routes.enum';
 
 @Component({
   selector: 'app-main-layout',
-  standalone: true,
   // On importe les 3 éléments nécessaires pour la page
   imports: [RouterOutlet, SidebarComponent, HeaderComponent, UiToastComponent, UiButtonComponent],
   template: `
@@ -32,13 +32,13 @@ import { StructureStateService } from '@core/services/structure-state.service';
             <div class="text-center space-y-6 animate-in slide-in-from-top-10 duration-1000">
               <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-400/20 backdrop-blur-md">
                 <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
-                <span class="text-xs font-black tracking-[0.2em] text-indigo-300 uppercase">Onboarding Eteyelo</span>
+                <span class="text-xs font-black tracking-[0.2em] text-indigo-300 uppercase">Espace Multi-Entités</span>
               </div>
               <h2 class="text-4xl md:text-6xl font-black text-white tracking-tight leading-tight">
-                Bienvenue chez <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Eteyelo</span>
+                Bienvenue sur <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">InitHubApp</span>
               </h2>
               <p class="text-slate-300/80 text-lg md:text-xl max-w-2xl mx-auto font-medium">
-                Prêt pour une nouvelle journée ? Sélectionnez l'entité que vous souhaitez piloter aujourd'hui.
+                Sélectionnez l'établissement ou l'entité que vous souhaitez administrer aujourd'hui.
               </p>
             </div>
             <!-- 🔄 Loading State -->
@@ -166,7 +166,7 @@ export class MainLayoutComponent {
   goToLogin() {
     localStorage.clear();
     sessionStorage.clear();
-    window.location.href = '/login';
+    window.location.href = SystemRoutes.LOGIN;
   }
 
   getLogoUrl(path: string | null | undefined): string {

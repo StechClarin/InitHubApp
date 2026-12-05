@@ -1,7 +1,12 @@
 {
-  "id": "d8725a1f-d4bc-409f-95ad-c47f81361cc5",
-  "name": "MasterLeague",
-  "version": "1.0.0",
+  "id": "inithub-starter",
+  "name": "InitHubApp",
+  "version": "2.0.0",
   "port": 8080,
-  "exec_command": "./snake start"
+  "exec_command": "./snake start",
+  "setup_command": "./snake ether_setup",
+  "url_prefix_template": "/{app_id}/{tenant_id}/",
+  "ready_signal": "[HUB_SIGNAL:READY]",
+  "healthcheck_path": "/api/core/health/",
+  "framework": "django-angular"
 }

@@ -46,7 +46,7 @@ export abstract class BaseListComponent<T> implements OnInit {
         console.log(`[${this.constructor.name}] Context switched to ${_estId || 'All'}, refreshing...`);
         this.refresh();
       }
-    }, { allowSignalWrites: true });
+    });
   }
 
   ngOnInit(): void {
@@ -154,6 +154,70 @@ export abstract class BaseListComponent<T> implements OnInit {
         this.toastService.error('Une erreur est survenue lors du changement de statut.');
       }
     });
+  }
+
+  // === Import / Export Générique (DRY Pattern) ===
+
+  protected handleFileOperation(
+    operation: 'import' | 'export',
+    serviceMethod: () => Observable<any>,
+    successMessage: string
+  ) {
+    this.isLoading.set(true);
+
+    serviceMethod().subscribe({
+      next: (response) => {
+        if (operation === 'export') {
+          this.downloadFile(response);
+        } else {
+          this.refresh();
+        }
+        this.toastService.success(successMessage);
+        this.isLoading.set(false);
+      },
+      error: (err) => {
+        console.error(`Erreur lors de l'${operation}`, err);
+        this.toastService.error(`Une erreur est survenue lors de l'${operation}.`);
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  onImport() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv,.xlsx,.xls';
+
+    input.onchange = (event: any) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      this.handleFileOperation(
+        'import',
+        () => this.service.import(file),
+        `${file.name} importé avec succès.`
+      );
+    };
+
+    input.click();
+  }
+
+  onDownloadTemplate() {
+    this.handleFileOperation(
+      'export',
+      () => this.service.downloadTemplate(),
+      'Modèle téléchargé avec succès.'
+    );
+  }
+
+  protected downloadFile(blob: Blob) {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const prefix = this.responseKey || 'data';
+    link.download = `${prefix}_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+    link.click();
+    window.URL.revokeObjectURL(url);
   }
 
   openExportModal() {

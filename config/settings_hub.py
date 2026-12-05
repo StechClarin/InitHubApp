@@ -16,9 +16,9 @@ if not env('SECRET_KEY', default=None):
     )
 
 # --- SYNCHRONISATION DES CHEMINS HUB ---
-FORCE_SCRIPT_NAME = os.environ.get('ETHER_APP_PREFIX', None)
-if FORCE_SCRIPT_NAME:
-    logging.getLogger(__name__).info("ROUTING: Hub settings anchored to prefix '%s'", FORCE_SCRIPT_NAME)
+# HubPrefixMiddleware nettoie déjà request.path_info lorsque ETHER_APP_PREFIX est défini.
+# On garde FORCE_SCRIPT_NAME = None pour que WhiteNoise serve /static/* sans 404.
+FORCE_SCRIPT_NAME = None
 
 # 1. SÉCURITÉ PURE JWT (Pas de sessions sur l'API)
 REST_FRAMEWORK = {
@@ -36,8 +36,10 @@ REST_FRAMEWORK = {
 # request.establishment_id, et LicenseMiddleware dépend des DEUX.
 # => JWT et Establishment DOIVENT précéder License. Ne pas réordonner sans lancer les tests.
 MIDDLEWARE = [
+    'django.middleware.gzip.GZipMiddleware',
     'apps.core.middleware.HubPrefixMiddleware.HubPrefixMiddleware',
     'corsheaders.middleware.CorsMiddleware', 
+    'apps.core.middleware.PayloadShieldMiddleware',
     'apps.core.middleware.HubHandshakeMiddleware.HubHandshakeMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
@@ -69,12 +71,14 @@ CORS_ALLOW_CREDENTIALS = True
 
 from corsheaders.defaults import default_headers
 CORS_ALLOW_HEADERS = list(default_headers) + [
+    'x-establishment-id',
+    'x-payload-shield',
     'X-Hub-Session-Token',
     'X-Hub-Launch-Token',
     'X-Hub-Api-Key',
     'X-Tenant-Id',
 ]
-CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken']
+CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken', 'X-Payload-Shield']
 
 # 5. ORIGINES DE CONFIANCE HUB
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[

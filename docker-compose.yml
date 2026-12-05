@@ -1,5 +1,5 @@
 services:
-  # On ne redéfinit pas 'db' ici car on utilise celui de la prod
+  # On ne redéfinit ni 'db' ni 'redis' ici car ils sont externalisés sur le réseau schoolmanage_default
   
   backend-test:
     container_name: schoolmanage-test-api
@@ -13,15 +13,16 @@ services:
       # Force UTF-8 encoding to prevent migration decoding errors
       - PYTHONIOENCODING=utf-8
       - PYTHONDEFAULTENCODING=utf-8
-      # On pointe vers le container de db de la prod, mais sur la base 'schoolmanage_test'
+      # On pointe vers les containers d'infra partagés sur schoolmanage_default
       - DATABASE_URL=postgres://app_user:secure_password@schoolmanage-db-1:5432/schoolmanage_test
+      - REDIS_URL=redis://schoolmanage-redis-1:6379/1
       - DEBUG=0
       - SECRET_KEY=test_secret_key_123
       - ALLOWED_HOSTS=*
       - CORS_ALLOW_ALL_ORIGINS=True
       - CSRF_TRUSTED_ORIGINS=http://72.60.2.96:8080
       - STATIC_ROOT=/app/static
-    # On force la connexion au réseau du container de prod pour voir la DB
+    # On force la connexion au réseau du container de prod pour voir la DB et Redis
     networks:
       - schoolmanage_default 
     restart: always

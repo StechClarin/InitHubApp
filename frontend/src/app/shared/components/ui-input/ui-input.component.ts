@@ -5,7 +5,6 @@ import { AbstractControl, ControlValueAccessor, FormControl, NgControl, Reactive
 
 @Component({
   selector: 'app-ui-input',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   template: `
     <div class="mb-4">
@@ -60,11 +59,11 @@ import { AbstractControl, ControlValueAccessor, FormControl, NgControl, Reactive
         }
         @if (control.errors?.['minlength']) {
           <div>
-            Ce champ doit contenir au moins {{ control.errors?.['minlength'].requiredLength }} caractères.
+            Ce champ doit contenir au moins {{ control.errors['minlength'].requiredLength }} caractères.
           </div>
         }
         @if (control.errors?.['serverError']) {
-          <div>{{ control.errors?.['serverError'] }}</div>
+          <div>{{ control.errors['serverError'] }}</div>
         }
       </div>
     }

@@ -4,7 +4,6 @@ import { environment } from '../../../../environments/environment';
 
 @Component({
     selector: 'app-ui-avatar',
-    standalone: true,
     imports: [],
     template: `
     <div [class]="containerClasses">

@@ -10,7 +10,6 @@ export interface Tab {
 
 @Component({
   selector: 'app-ui-tabs',
-  standalone: true,
   imports: [CommonModule],
   styles: [`
     :host { display: block; width: 100%; height: 100%; }

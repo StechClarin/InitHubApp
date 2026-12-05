@@ -3,7 +3,6 @@ import { Component, Input } from '@angular/core';
 
 @Component({
     selector: 'app-ui-card',
-    standalone: true,
     imports: [],
     template: `
     <div class="bg-white rounded-xl shadow-xl border border-gray-200 max-w-2xl mx-auto overflow-hidden">

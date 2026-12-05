@@ -26,7 +26,6 @@ export interface UiTableColumn {
 
 @Component({
   selector: 'app-ui-table',
-  standalone: true,
   imports: [CommonModule, UiButtonComponent, UiDropdownComponent],
   template: `
     <div class="overflow-x-auto">

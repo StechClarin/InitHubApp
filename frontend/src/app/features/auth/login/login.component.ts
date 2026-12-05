@@ -7,11 +7,11 @@ import { BaseFormComponent } from '@core/abstracts/base-form.component';
 import { UiInputComponent } from '@shared/components/ui-input/ui-input.component';
 import { Observable } from 'rxjs';
 import { DynamicRouterService } from '@core/routing/dynamic-router.service';
+import { SystemRoutes } from '@core/routing/routes.enum';
 import { StructureStateService } from '@core/services/structure-state.service';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, UiInputComponent],
   styles: [`
     @keyframes twinkle {
@@ -131,9 +131,9 @@ import { StructureStateService } from '@core/services/structure-state.service';
         <!-- Logo -->
         <div class="flex items-center gap-3 animate-enter" style="animation-delay: 0ms;">
           <div class="relative h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-inner border border-white/10">
-            <span class="text-white font-bold text-xl">G</span>
+            <span class="text-white font-bold text-xl">I</span>
           </div>
-          <span class="text-xl font-bold text-white tracking-tight">Eteyelo</span>
+          <span class="text-xl font-bold text-white tracking-tight">InitHubApp</span>
         </div>
     
         <!-- Form Container -->
@@ -219,9 +219,9 @@ import { StructureStateService } from '@core/services/structure-state.service';
             <div class="absolute inset-0 bg-gradient-to-r from-indigo-500 to-purple-500 blur-2xl opacity-20 rounded-full"></div>
             <img src="assets/images/login-illustration.svg" alt="" class="relative w-96 h-auto opacity-90 drop-shadow-2xl" onerror="this.style.display='none'">
           </div>
-          <h1 class="text-4xl font-bold text-white mb-4 tracking-tight">Bienvenue sur <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Eteyelo</span></h1>
+          <h1 class="text-4xl font-bold text-white mb-4 tracking-tight">Bienvenue sur <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">InitHubApp</span></h1>
           <p class="text-lg text-slate-400 max-w-md mx-auto leading-relaxed">
-            La plateforme de gestion unifiée pour piloter votre activité avec élégance et performance.
+            La plateforme de gestion modulaire pour piloter vos opérations avec élégance, sécurité et performance.
           </p>
         </div>
       </div>
@@ -310,8 +310,8 @@ export class LoginComponent extends BaseFormComponent {
       // 2. Recharger les routes dynamiques
       await this.dynamicRouter.loadDynamicRoutes();
 
-      // 3. Rediriger
-      this.router.navigate(['/dashboard']);
+      // 3. Rediriger via l'enum SystemRoutes (zéro route hardcodée)
+      this.router.navigate([SystemRoutes.DASHBOARD]);
     });
     super.submit();
   }

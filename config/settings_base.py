@@ -95,8 +95,10 @@ except Exception:
     pass
 
 # Application definition
+ENABLE_WEBSOCKETS = env.bool('ENABLE_WEBSOCKETS', default=False)
+
 INSTALLED_APPS = [
-    'daphne',  # Must be at the top to override runserver for WebSockets development
+    *(['daphne'] if ENABLE_WEBSOCKETS else []),  # Chargé uniquement si les WebSockets sont actifs
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -112,7 +114,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'corsheaders',
     'strawberry_django',
-    'channels',
+    *(['channels'] if ENABLE_WEBSOCKETS else []),
 ]
 
 if HAS_GDAL:
@@ -164,11 +166,39 @@ DATABASES = {
 if HAS_GDAL and DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
     DATABASES['default']['ENGINE'] = 'django.contrib.gis.db.backends.postgis'
 
-# --- DJANGO CHANNELS (WEBSOCKETS) CHANNEL LAYERS ---
-# Redis est OPTIONNEL : sans REDIS_URL (dev, template hors-ligne), on bascule
-# sur la couche en mémoire (InMemoryChannelLayer) pour ne pas bloquer le démarrage.
-REDIS_URL = env.str('REDIS_URL', default=None)
+# Persistance des connexions DB en production (évite le handshake TCP/SSL à chaque requête)
+if 'sqlite' not in DATABASES['default']['ENGINE']:
+    DATABASES['default']['CONN_MAX_AGE'] = env.int('CONN_MAX_AGE', default=600)
+    DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+
+# --- CACHE HYBRIDE RÉSILIENT (REDIS EXTERNE / HORS-PROD + FALLBACK LOCMEM) ---
+# Par défaut en local (hors-prod), pointe sur le Redis local (127.0.0.1:6379/1).
+# Si Redis est absent ou injoignable, `ResilientRedisCache` bascule automatiquement
+# en mémoire vive (`LocMemCache`) via son Circuit-Breaker sans aucune erreur.
+REDIS_URL = env.str('REDIS_URL', default='redis://127.0.0.1:6379/1')
 if REDIS_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'apps.core.cache.ResilientRedisCache',
+            'LOCATION': REDIS_URL,
+            'TIMEOUT': env.int('CACHE_TTL', default=60),
+        }
+    }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'inithub-optimus-locmem',
+            'TIMEOUT': env.int('CACHE_TTL', default=60),
+            'OPTIONS': {
+                'MAX_ENTRIES': 5000,
+            },
+        }
+    }
+
+# --- DJANGO CHANNELS (WEBSOCKETS) CHANNEL LAYERS ---
+# Redis est utilisé pour Channels uniquement si ENABLE_WEBSOCKETS=True et REDIS_URL est actif.
+if ENABLE_WEBSOCKETS and REDIS_URL:
     CHANNEL_LAYERS = {
         'default': {
             'BACKEND': 'channels_redis.core.RedisChannelLayer',
@@ -183,6 +213,9 @@ else:
             'BACKEND': 'channels.layers.InMemoryChannelLayer',
         },
     }
+
+# --- BOUCLIER D'OBFUSCATION RÉSEAU (MASQUAGE INSPECTEUR PROD) ---
+PAYLOAD_SHIELD_SECRET = env.str('PAYLOAD_SHIELD_SECRET', default='inithub-optimus-shield-2026')
 
 AUTH_PASSWORD_VALIDATORS = [
     { 'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator', },
@@ -201,8 +234,9 @@ STATIC_ROOT = env('STATIC_ROOT', default=os.path.normpath(str(FRONTEND_DIR)))
 STATICFILES_DIRS = [
     PROJECT_DATA_DIR / 'apps' / 'core' / 'assets',
 ]
-STATICFILES_STORAGE = 'whitenoise.storage.StaticFilesStorage'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 WHITENOISE_INDEX_FILE = True
+WHITENOISE_MAX_AGE = 31536000
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.normpath(str(PROJECT_DATA_DIR / 'media'))

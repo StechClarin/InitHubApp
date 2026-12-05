@@ -109,8 +109,11 @@ class Command(BaseCommand):
                 if cloud_api_url and tenant_id and hub_api_key:
                     self.stdout.write(f'   -> Auto-Pulling data from Cloud API for tenant {tenant_id}...')
                     try:
-                        base_url = cloud_api_url if cloud_api_url.endswith('/') else cloud_api_url + '/'
-                        sync_url = f"{base_url}external/sync-tenant/?tenant_id={tenant_id}"
+                        base_url = cloud_api_url.rstrip('/')
+                        if base_url.endswith('/api'):
+                            sync_url = f"{base_url}/external/sync-tenant/?tenant_id={tenant_id}"
+                        else:
+                            sync_url = f"{base_url}/api/external/sync-tenant/?tenant_id={tenant_id}"
                         
                         req = urllib.request.Request(sync_url)
                         req.add_header('X-Hub-Api-Key', hub_api_key)
@@ -177,8 +180,10 @@ class Command(BaseCommand):
 
                 self.stdout.write('   -> Seeding Configuration Data (Contracts)...')
                 call_command('seed_data')
-                self.stdout.write('   -> Seeding Evaluation Types...')
-                call_command('seed_evaluation_types')
+                from django.core.management import get_commands
+                if 'seed_evaluation_types' in get_commands():
+                    self.stdout.write('   -> Seeding Evaluation Types...')
+                    call_command('seed_evaluation_types')
                 
             self.stdout.write(getattr(self.style, 'SUCCESS', lambda x: x)('[OK] System data seeded atomically.'))
         except Exception as e:

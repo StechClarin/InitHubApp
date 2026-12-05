@@ -1,0 +1,35 @@
+# Git & IDE
+.git
+.gitignore
+.vscode
+.idea
+.agent
+
+# Python virtualenvs & caches
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache
+.mypy_cache
+
+# Frontend source & build artifacts (built in separate frontend container)
+frontend/node_modules
+frontend/.angular
+frontend/dist
+frontend22
+
+# Local runtime & heavy data directories
+media/
+releases/
+static/
+db.sqlite3
+db.sqlite3-journal
+*.log
+*.spec
+build/
+dist/
+

@@ -86,7 +86,7 @@
             <div class="overflow-hidden">
               <div class="text-xs text-gray-400 font-medium">Téléphone</div>
               @if (user?.phone) {
-                <div class="text-sm text-gray-800 font-medium truncate">{{ user?.phone }}</div>
+                <div class="text-sm text-gray-800 font-medium truncate">{{ user.phone }}</div>
               } @else {
                 <div class="text-sm text-gray-400 italic">Non renseigné</div>
               }
@@ -110,8 +110,8 @@
             </div>
           }
 
-          @if (user?.roles && (user?.roles?.length || 0) > 0) {
-            @for (role of user?.roles || []; track role) {
+          @if (user?.roles && user.roles.length > 0) {
+            @for (role of user.roles; track role) {
               <div
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium text-xs hover:border-gray-300 shadow-sm transition-colors cursor-default">
                 {{ role.name }}

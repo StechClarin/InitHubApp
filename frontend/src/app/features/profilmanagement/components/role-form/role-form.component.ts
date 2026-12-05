@@ -12,7 +12,6 @@ import { BaseFormComponent } from '@core/abstracts/base-form.component';
 
 @Component({
     selector: 'app-role-form',
-    standalone: true,
     imports: [ReactiveFormsModule, FormsModule, UiFormComponent, UiInputComponent, UiButtonComponent],
     templateUrl: './role-form.component.html'
 })

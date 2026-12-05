@@ -3,7 +3,6 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
     selector: 'app-ui-form-header',
-    standalone: true,
     imports: [],
     template: `
     <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center flex-shrink-0 bg-white">

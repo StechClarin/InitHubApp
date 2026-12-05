@@ -5,7 +5,6 @@ import { finalize } from 'rxjs/operators';
 
 @Component({
     selector: 'app-document-upload',
-    standalone: true,
     imports: [CommonModule],
     template: `
     <div class="space-y-4">

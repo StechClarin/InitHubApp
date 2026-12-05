@@ -3,7 +3,6 @@ import { Component, Input } from '@angular/core';
 
 @Component({
     selector: 'app-ui-status-badge',
-    standalone: true,
     imports: [],
     template: `
     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border"

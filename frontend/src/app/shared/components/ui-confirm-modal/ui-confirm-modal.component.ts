@@ -6,7 +6,6 @@ export type ConfirmModalType = 'danger' | 'warning' | 'info' | 'success';
 
 @Component({
   selector: 'app-ui-confirm-modal',
-  standalone: true,
   imports: [CommonModule, UiButtonComponent],
   template: `
     <div

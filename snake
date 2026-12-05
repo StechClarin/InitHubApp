@@ -7,19 +7,22 @@
 # (ex: "craft ...", "migrate", "createsuperuser")
 # -----------------------------------------------------------------
 
-# Auto-détection de l'exécutable Python
-# > Si un venv est présent, on l'utilise.
-# > Sinon (ex: Docker), on utilise le python système.
-if [ -f "./.venv/bin/python3" ]; then
-    PYTHON_EXEC="./.venv/bin/python3"
-elif [ -f "./venv/bin/python3" ]; then
-    PYTHON_EXEC="./venv/bin/python3"
-elif [ -f "./venv/Scripts/python.exe" ]; then
-    # Support Windows (au cas où)
-    PYTHON_EXEC="./venv/Scripts/python.exe"
-else
-    PYTHON_EXEC="python3"
-fi
+# Auto-détection résiliente de l'exécutable Python (compatible Symlink Hub AppDataDir)
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
+PYTHON_EXEC="python3"
+for candidate in \
+    "$SCRIPT_DIR/.venv/bin/python3" \
+    "$SCRIPT_DIR/../.venv/bin/python3" \
+    "$SCRIPT_DIR/../../project_init_django_Angular/.venv/bin/python3" \
+    "./.venv/bin/python3" \
+    "../.venv/bin/python3" \
+    "./venv/bin/python3" \
+    "./venv/Scripts/python.exe"; do
+    if [ -f "$candidate" ] && "$candidate" -c "import django" >/dev/null 2>&1; then
+        PYTHON_EXEC="$candidate"
+        break
+    fi
+done
 
 # Le premier mot que tu tapes après "snake" (ex: "run")
 COMMAND=$1
@@ -76,13 +79,19 @@ case "$COMMAND" in
         fi
         
         export DEBUG=False
-        export APP_PORT=${APP_PORT:-8000}
+        export APP_PORT=${APP_PORT:-${ETHER_APP_PORT:-8000}}
+        export ETHER_APP_PORT="${APP_PORT}"
 
-        echo "🚀 Initialisation de la base de données..."
-        $PYTHON_EXEC manage.py ether_setup --admin-pass "${ADMIN_DEFAULT_PASSWORD:-admin1234}"
+        if [ -n "$ETHER_HUB_PID" ]; then
+            echo "🎯 Orchestration Hub détectée (PID ${ETHER_HUB_PID}) — Délégation directe à manage.py sur le port ${APP_PORT}..."
+            exec $PYTHON_EXEC manage.py runserver 0.0.0.0:${APP_PORT}
+        else
+            echo "🚀 Initialisation de la base de données..."
+            $PYTHON_EXEC manage.py ether_setup --admin-pass "${ADMIN_DEFAULT_PASSWORD:-admin1234}"
 
-        echo "🎯 Lancement sur le port ${APP_PORT}..."
-        exec $PYTHON_EXEC manage.py runserver 0.0.0.0:${APP_PORT}
+            echo "🎯 Lancement sur le port ${APP_PORT}..."
+            exec $PYTHON_EXEC manage.py runserver 0.0.0.0:${APP_PORT}
+        fi
         ;;
 
     config)
@@ -148,6 +157,12 @@ case "$COMMAND" in
         cd frontend
         npm run codegen
         cd ..
+        if [ -d "frontend22" ]; then
+            cd frontend22
+            export PATH="$HOME/.nvm/versions/node/v22.23.4/bin:$PATH"
+            npm run codegen
+            cd ..
+        fi
         
         # 3. Générer les routes (Type Safe)
         echo "--- Génération des Routes Enum ---"
